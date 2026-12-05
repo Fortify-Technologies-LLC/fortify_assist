@@ -139,10 +139,21 @@ def test_home_talk_never_reaches_a_small_model(said, want):
 
 
 @pytest.mark.parametrize("said", ["who invented the game of chess", "what's a good movie", "tell me a joke",
-                                  "what is the capital of australia"])
+                                  "what is the capital of australia",
+                                  # general knowledge that happens to name a kind of device
+                                  "can you tell me what the speed of light is", "what is the speed of light",
+                                  "how far is a light year", "who invented the light bulb",
+                                  "what is the temperature of the sun", "how does a door lock work"])
 def test_general_talk_is_left_to_the_model(said):
     p = pipe()
     assert p.chat_plan(said) is None and not p.home_talk(said)
+
+
+@pytest.mark.parametrize("said", ["is the kitchen light on", "what is the brightness of my lamp", "why is the light on",
+                                  "what is the temperature upstairs", "what lights are left on", "are any lights on",
+                                  "is the garage door open", "how many lights are on"])
+def test_questions_about_the_home_are_still_about_the_home(said):
+    assert pipe().home_talk(said)
 
 
 def test_home_questions_may_reach_a_model_when_allowed():

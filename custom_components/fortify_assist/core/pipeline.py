@@ -108,6 +108,15 @@ SCENE_LEAD = {"have", "do", "put", "on", "start", "run", "activate", "set", "go"
               "for", "it", "is", "its", "begin", "launch", "enable", "trigger", "a", "an"}
 CHANGE_WORDS = {"on", "off", "up", "down", "brighter", "dimmer", "louder", "quieter", "open", "closed", "shut",
                 "locked", "unlocked", "back"}
+# "what is the speed of light", "who invented the light bulb": general knowledge that happens to name a kind of device
+KNOWLEDGE = re.compile(r"^(?:(?:tell me|do you know|i wonder|explain)\s+)?(?:what is|what are|what was|what does|what do|"
+                       r"who|why|how far|how fast|how big|how small|how many|how much|how long|how old|how does|"
+                       r"how do|how is|when did|when was|when were|where is|where are|where does|define|explain|"
+                       r"what s|whats|what)\b")
+# words that put a question back in the home: "what is the brightness of my lamp", "why is the light on"
+HOME_CUES = {"on", "off", "open", "opened", "closed", "locked", "unlocked", "running", "playing", "paused", "left",
+             "still", "set", "my", "our", "here", "this", "upstairs", "downstairs", "inside", "level", "battery",
+             "status", "state", "working", "broken", "offline", "online", "unavailable", "connected", "these", "those"}
 HOME_WORDS = {"house", "home", "device", "devices", "secure", "security", "window", "windows", "doors", "locked",
               "unlocked", "upstairs", "downstairs", "room", "rooms"}
 HANDOFF = re.compile(r"\b(?:timers?|remind(?:er)? me|reminders?|alarm (?:for|at)|wake me|shopping list|grocery list|"
@@ -460,8 +469,13 @@ class Pipeline:
             return False
         if set(words) & POINTING_TARGETS and set(words) & CHANGE_WORDS:
             return True  # "I need them back on": about something in the home, whatever it points at
-        if words[0] in COMMAND_WORDS or set(words) & (HOME_WORDS | WORD_DOMAINS.keys() - {"warm", "cold", "cool", "play", "bright"}):
+        if words[0] in COMMAND_WORDS or set(words) & HOME_WORDS:
             return True
+        if set(words) & (WORD_DOMAINS.keys() - {"warm", "cold", "cool", "play", "bright"}):
+            # a kind of device was named. In a general-knowledge question ("what is the speed of light", "who
+            # invented the light bulb") that is not the home, unless something else says it is.
+            if not KNOWLEDGE.match(normalize(utterance)) or set(words) & HOME_CUES:
+                return True
         joined = " " + " ".join(words) + " "
         names = [toks for _id, toks in self.index._areas] + [toks for _e, toks, w in self.index._phrases if w == 1.0]
         return any(len(" ".join(t)) >= 3 and f" {' '.join(t)} " in joined for t in names)

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- General-knowledge questions that happen to name a kind of device ("what's the speed of light", "who invented
+  the light bulb", "what is the temperature of the sun") go to the language model again instead of getting
+  "which device or room?". Questions about the home ("is the kitchen light on", "why is the light on") are
+  unchanged.
+
 ## 0.1.8
 
 Safety and honesty:
