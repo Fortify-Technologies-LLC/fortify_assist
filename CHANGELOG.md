@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Three diagnostic sensors on the assistant's device, for dashboards and wall panels: the configured language
+  model, how the last request ended, and how long the last reply took. What was heard or said is not in them.
 - General-knowledge questions that happen to name a kind of device ("what's the speed of light", "who invented
   the light bulb", "what is the temperature of the sun") go to the language model again instead of getting
   "which device or room?". Questions about the home ("is the kitchen light on", "why is the light on") are

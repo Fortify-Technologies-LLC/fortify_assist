@@ -258,6 +258,32 @@
       "feed_duplicate": "Another feed already has this name."
     }
   },
+  "entity": {
+    "sensor": {
+      "language_model": {
+        "name": "Language model",
+        "state": {
+          "none": "None"
+        }
+      },
+      "last_outcome": {
+        "name": "Last request outcome",
+        "state": {
+          "action": "Action",
+          "clarify": "Asked which one",
+          "confirm": "Asked to confirm",
+          "refuse": "Declined",
+          "answer": "Answer",
+          "chat": "Chat",
+          "home_assistant": "Handled by Home Assistant",
+          "error": "Error"
+        }
+      },
+      "last_reply_time": {
+        "name": "Last reply time"
+      }
+    }
+  },
   "selector": {
     "provider": {
       "options": {

@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from .core.responses import preload
 from .runtime import Runtime
 
-PLATFORMS = [Platform.CONVERSATION]
+PLATFORMS = [Platform.CONVERSATION, Platform.SENSOR]
 
 type FortifyConfigEntry = ConfigEntry[Runtime]
 

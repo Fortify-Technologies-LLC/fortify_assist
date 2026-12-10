@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "fortify_assist"
+SIGNAL_REQUEST = "fortify_assist_request_{}"  # per config entry: a request was handled
 
 # persona
 CONF_AGENT_NAME = "agent_name"

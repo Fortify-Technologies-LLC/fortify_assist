@@ -14,6 +14,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -22,7 +23,7 @@ from .const import (ASSISTANT, CONF_ACRONYM, CONF_AGENT_NAME, CONF_API_KEY, CONF
                     CONF_FEED_COUNT, CONF_FEED_ENTITIES, CONF_WEATHER_ENTITY, CONF_FEED_SUMMARY, CONF_FEEDS, DEFAULT_FEED_COUNT,
                     CONF_MAKER, CONF_MODEL, CONF_OWNER, CONF_PERSONALITY, CONF_PRIMARY, CONF_PROVIDER, CONF_PURPOSE,
                     CONF_SPOKEN_NAME, CONF_STRIP_NAME, CONF_TRAITS, CONF_URL, DEFAULT_AGENT_NAME,
-                    DEFAULT_PERSONALITY, PROVIDER_NONE, PROVIDER_OLLAMA, PROVIDER_OPENAI)
+                    DEFAULT_PERSONALITY, DOMAIN, PROVIDER_NONE, PROVIDER_OLLAMA, PROVIDER_OPENAI)
 from .core import Config, Pipeline
 from .core.chat import Chatter
 from .core.llm import LLMClient, OllamaClient, OpenAICompatClient, Transport
@@ -52,6 +53,12 @@ def build_client(cfg: dict, transport: Transport) -> LLMClient | None:
         return OpenAICompatClient(cfg[CONF_URL], cfg[CONF_MODEL], cfg.get(CONF_API_KEY, ""), timeout=LLM_TIMEOUT,
                                   transport=transport)
     return None
+
+
+def device_info(entry: ConfigEntry) -> DeviceInfo:
+    """The one service device every entity of an assistant belongs to."""
+    return DeviceInfo(identifiers={(DOMAIN, entry.entry_id)}, name=entry.title, manufacturer="Fortify Technologies",
+                      model="Fortify Assist", entry_type=DeviceEntryType.SERVICE)
 
 
 def persona_from(options: dict) -> Persona:

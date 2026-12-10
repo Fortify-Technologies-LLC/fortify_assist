@@ -200,6 +200,17 @@ actions:
 The same works for a bin-collection day, a car's charge level or anything else you have a sensor for. The
 entity and attribute names above are placeholders: use the ones your integration provides.
 
+## Sensors
+
+Three diagnostic sensors sit on the assistant's device, for dashboards and wall panels:
+
+- **Language model**: the configured model, or None. Attributes give the provider and the fallback model.
+- **Last request outcome**: action, answer, chat, asked which one, asked to confirm, declined, handled by
+  Home Assistant, or error.
+- **Last reply time**: how long the last reply took, in milliseconds.
+
+What was heard or said, rooms, devices, server addresses and API keys are never put in them.
+
 ## Troubleshooting
 
 Settings, Devices & services, Fortify Assist, the three-dot menu, **Download diagnostics** gives a file with

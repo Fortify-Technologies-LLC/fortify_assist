@@ -12,16 +12,17 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import intent as ha_intent
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import FortifyConfigEntry
-from .const import DOMAIN
+from .const import SIGNAL_REQUEST
 from .core.executor import execute
 from .core.resolver import label
 from .core.types import Kind
 from .ha_io import HaBackend
+from .runtime import device_info
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,9 +46,7 @@ class FortifyConversationEntity(conversation.ConversationEntity, conversation.Ab
     def __init__(self, entry: FortifyConfigEntry) -> None:
         self.entry = entry
         self._attr_unique_id = entry.entry_id
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)}, name=entry.title, manufacturer="Fortify Technologies",
-            model="Fortify Assist", entry_type=DeviceEntryType.SERVICE)
+        self._attr_device_info = device_info(entry)
 
     @property
     def runtime(self):
@@ -171,6 +170,7 @@ class FortifyConversationEntity(conversation.ConversationEntity, conversation.Ab
             "milliseconds": round(elapsed_ms),
         }
         rt.recent.append(record)
+        async_dispatcher_send(self.hass, SIGNAL_REQUEST.format(self.entry.entry_id))
         _LOGGER.debug("heard %r in %s -> %s %s | said %r | llm=%s | %d ms", record["heard"], record["room"],
                       record["decision"], record["actions"], message, record["llm"], elapsed_ms)
         chat_log.async_add_assistant_content_without_tools(
