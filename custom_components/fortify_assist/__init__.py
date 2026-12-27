@@ -4,13 +4,24 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
+from .const import DOMAIN
 from .core.responses import preload
 from .runtime import Runtime
+from .sentence_triggers import async_register_services, async_start_trigger_check, async_stop_trigger_check
 
 PLATFORMS = [Platform.CONVERSATION, Platform.SENSOR]
 
 type FortifyConfigEntry = ConfigEntry[Runtime]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    async_register_services(hass)  # fortify_assist.handle: sentence triggers hand requests over
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FortifyConfigEntry) -> bool:
@@ -19,6 +30,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: FortifyConfigEntry) -> b
     await entry.runtime_data.load_recent()  # what was heard and decided before the restart, for diagnostics
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
+    async_start_trigger_check(hass)  # sentence triggers that would answer "Done" for nothing
     return True
 
 
@@ -26,6 +38,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: FortifyConfigEntry) -> 
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         entry.runtime_data.stop()
+        if not [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.entry_id != entry.entry_id]:
+            async_stop_trigger_check(hass)
     return unloaded
 
 

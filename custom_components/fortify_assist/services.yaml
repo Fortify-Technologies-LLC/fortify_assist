@@ -1,0 +1,25 @@
+handle:
+  fields:
+    text:
+      required: true
+      example: "Play Gangsta's Paradise on the portable speaker"
+      selector:
+        text:
+    agent_id:
+      selector:
+        entity:
+          integration: fortify_assist
+          domain: conversation
+    device_id:
+      selector:
+        device:
+    satellite_id:
+      selector:
+        entity:
+          domain: assist_satellite
+    conversation_id:
+      selector:
+        text:
+    language:
+      selector:
+        text:

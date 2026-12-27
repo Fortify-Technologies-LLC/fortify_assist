@@ -145,6 +145,32 @@ match are carried out by Home Assistant itself.
   (section 9, "Behavior"), on by default. Sentences about unlocking, disarming, or opening a garage, gate, door
   or lock are never passed on this way, so they always get Fortify's confirmation.
 
+### Your own sentence triggers come first
+
+Home Assistant gives the sentence triggers of your automations the first try at **every** voice request,
+before any conversation agent, whatever the "prefer local" switch says. If one of them matches, Fortify Assist
+never hears the request. If that automation then stops without a conversation response, Home Assistant
+answers "Done" and nothing happens.
+
+A common case: an automation for "play {query} on {room}" hears "play Gangsta's Paradise on the portable
+speaker", finds that "portable speaker" is not one of its rooms, and stops. The fix is to hand such requests to
+Fortify Assist with the `fortify_assist.handle` action, just before the stop, and speak its answer:
+
+```yaml
+- action: fortify_assist.handle
+  data:
+    text: "{{ trigger.sentence }}"
+    device_id: "{{ trigger.device_id }}"  # so "in here" knows the room
+  response_variable: handed
+- set_conversation_response: "{{ handed.speech }}"
+```
+
+The action calls Fortify Assist directly, so it never loops back through the sentence triggers. It returns
+`speech`, `conversation_id` and `continue_conversation`. Fortify Assist also checks your automations when Home
+Assistant starts and after each automation reload, and shows a repair for every sentence trigger that can stop
+without an answer. If such a stop is deliberate, for example because another automation answers the same
+sentence, ignore that repair.
+
 ## 6. Try it
 
 Some things to say (use your own device and room names):
@@ -255,6 +281,7 @@ Saving reloads the assistant; no restart needed.
 | "I couldn't find a device called X" | Not exposed to Assist, misheard, or named differently | Expose it (section 4), check the heard text (section 7), add an alias. |
 | It asks "Which one: A or B?" | Two devices fit and it will not guess | Answer with the room ("the kitchen one"), or give the devices different names or aliases. Use a satellite with an area so the room is known. |
 | It asks "Which room's lights?" | The satellite or app has no area and your lights are in several rooms, or you said "the lights" with no room | Answer with a room, or "all of them" / "everywhere". Assign the satellite to an area. |
+| It says "Done" but nothing happens | One of your automations has a sentence trigger that matched first and stopped without an answer (Settings > Repairs lists them) | Hand the request on with `fortify_assist.handle` (section 5, "Your own sentence triggers come first"). |
 | A command was carried out but it only played a short tone, or Fortify does not appear in `recent_requests` | The "prefer local" switch is on (section 5), so Home Assistant's built-in Assist handled it | Expected with that switch on; turn it off to let Fortify answer first. |
 | Follow-ups ("turn them off") do not work | The "prefer local" switch is on and the built-in Assist handled the earlier request, or more than 5 minutes passed | Name the device again, or turn the switch off (section 5). |
 | It heard the wrong words | Speech-to-text | Check the heard text; try a better speech-to-text engine, a closer microphone, or add an alias for the word it keeps hearing. |

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New action `fortify_assist.handle`: an automation with a sentence trigger can hand a request it cannot handle
+  to Fortify Assist and speak the answer. Home Assistant offers every voice request to sentence triggers before
+  any agent, so "play Gangsta's Paradise on the portable speaker", caught by a "play {query} on {room}"
+  automation that did not know that speaker, used to get Home Assistant's "Done" and play nothing.
+- A repair for each automation whose sentence trigger can stop without an answer, so those silent "Done"
+  replies can be found and fixed.
 - Three diagnostic sensors on the assistant's device, for dashboards and wall panels: the configured language
   model, how the last request ended, and how long the last reply took. What was heard or said is not in them.
 - General-knowledge questions that happen to name a kind of device ("what's the speed of light", "who invented

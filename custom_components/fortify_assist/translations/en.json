@@ -292,5 +292,43 @@
         "openai": "OpenAI-compatible (llama.cpp, LM Studio, vLLM, OpenAI, ...)"
       }
     }
+  },
+  "services": {
+    "handle": {
+      "name": "Hand a request to Fortify Assist",
+      "description": "Asks Fortify Assist to carry out a spoken or typed request and returns what it answered. Use it in an automation with a sentence trigger, for a request the automation cannot handle itself, so it is not lost.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "The request, usually the trigger's sentence (trigger.sentence)."
+        },
+        "agent_id": {
+          "name": "Agent",
+          "description": "Which Fortify Assist agent. Leave it out when there is only one."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "The device that heard the request (trigger.device_id), so requests like \"play music in here\" know the room."
+        },
+        "satellite_id": {
+          "name": "Satellite",
+          "description": "The voice satellite that heard the request (trigger.satellite_id)."
+        },
+        "conversation_id": {
+          "name": "Conversation ID",
+          "description": "Continue this conversation."
+        },
+        "language": {
+          "name": "Language",
+          "description": "The language of the request. Leave it out for the language of the house."
+        }
+      }
+    }
+  },
+  "issues": {
+    "silent_sentence_trigger": {
+      "title": "{name} can answer \"Done\" without doing anything",
+      "description": "The automation {entity_id} has a sentence trigger, and it can stop ({step}) without setting a conversation response. Home Assistant gives sentence triggers the first try at every voice request, before Fortify Assist, so a request it stops on is lost and Home Assistant answers \"Done\".\n\nTo fix it, just before that stop, hand the request to Fortify Assist and speak its answer:\n\n```yaml\n{example}\n```\n\nIf the stop is deliberate, for example because another automation answers the same sentence, you can ignore this."
+    }
   }
 }
