@@ -132,7 +132,8 @@ def test_a_temperature_is_not_a_time():
 
 @pytest.mark.parametrize("said, want", [
     ("why is the kitchen light on", "not when or why"), ("when was the front door last opened", "not when or why"),
-    ("is anyone home", "I'm not sure."), ("blah the kitchen lights", "Which device or room"),
+    ("is anyone home", "I'm not sure."), ("blah the kitchen lights", "Could you ask another way"),
+    ("turn the blah kitchen thing", "Which device or room"),
 ])
 def test_home_talk_never_reaches_a_small_model(said, want):
     assert want in pipe().chat_plan(said)

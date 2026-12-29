@@ -1,13 +1,48 @@
 # Changelog
 
-## Unreleased
+## 0.1.9
 
+- Sports from Team Tracker: "when do the Cubs play next", "what's the score", "who's winning", "did United win",
+  "is anyone playing today". Every Team Tracker sensor is read directly, so nothing needs exposing. Times, scores
+  and results are what Team Tracker reports, in fixed wording; a language model never answers these, so it can't
+  invent a kickoff time or a score.
+  - Teams are found by loose names: "Man U", "Man Utd", "United", "mainchester", "the Hawks", "the Cards", or an
+    alias on the sensor. A city several teams share ("when do Chicago play") answers for each of them.
+  - Checked before music, so "when do the Blues play" no longer goes to music. "Play the blues" is still music.
+  - Team Tracker drops a final score as soon as the next game is scheduled, so Fortify remembers each final score
+    it sees, across restarts. Until it has seen one it says it doesn't have the last score yet.
+  - A team that isn't followed gets "I don't follow ..." and the teams that are; with no Team Tracker sensors it
+    says how to add them. A preseason placeholder score (0 to 0 before the game) is never spoken.
+- The chat model is told never to guess a sports score, a result or when a game is.
 - Three diagnostic sensors on the assistant's device, for dashboards and wall panels: the configured language
   model, how the last request ended, and how long the last reply took. What was heard or said is not in them.
 - General-knowledge questions that happen to name a kind of device ("what's the speed of light", "who invented
   the light bulb", "what is the temperature of the sun") go to the language model again instead of getting
   "which device or room?". Questions about the home ("is the kitchen light on", "why is the light on") are
   unchanged.
+- To-do and shopping lists: "add milk to the shopping list", "put sandpaper on the workbench to do list". The list
+  is found by its name or an alias even when said loosely ("to do list", "tasks", "work bench" for "Workbench").
+  Before, these went to Home Assistant's own Assist, which needs the exact name, and a near miss got "which
+  device or room?". An unknown list is answered with the lists there are.
+- "Pause the music in the kitchen" and "stop the music in the basement" only look in that room or floor. Before,
+  the room was ignored and every playing speaker in the home was offered.
+- "Stop the music on the kitchen speaker" pauses that speaker.
+- Brightness said as a word: "set their brightness to 100", "set the brightness to 40" (the lights just talked
+  about, else this room's), "set the lamp's brightness to 30", "set brightness to 50 in the office".
+- "Turn on Netflix on the bar TV" opens the app instead of looking for a device called "netflix on bar tv".
+- "1st floor", "2nd bedroom": written ordinals are read as words.
+- A canned safety refusal from a small model ("I cannot provide information on illegal acts...") to talk
+  overheard in the room is no longer spoken.
+- Questions and small talk get a chat reply instead of "which device or room?":
+  - Once the language model reads something as conversation, only the home's own room and device names keep it
+    from the chat reply. "I'm just asking you a question. What is the speed of light?" is no longer about a lamp.
+  - "Which device or room?" is only asked after a command verb ("turn the...", "can you set..."). A question or a
+    remark about the home gets an honest "not sure" instead, and a stray word from speech-to-text no longer opens
+    the microphone.
+  - "Today", "tonight" and "right now" alone no longer mark a question as live news: "how are you doing today"
+    gets an answer.
+- Plain conversation (no command word, nothing of the home in it) skips the routing call and goes straight to the
+  chat reply: one language model call instead of two.
 
 ## 0.1.8
 

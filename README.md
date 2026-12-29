@@ -6,7 +6,7 @@ A high-accuracy conversation agent for Home Assistant, by Fortify Technologies.
 commands and questions about the home; an LLM (local first, optional cloud) rewrites requests
 the rules cannot parse and handles chat. The LLM never picks a device and never executes anything.
 
-Status: **early preview (0.1.8).** The Home Assistant integration works and is tested against
+Status: **early preview (0.1.9).** The Home Assistant integration works and is tested against
 Home Assistant 2026.10. It has not been used on many real installs yet; expect rough edges and
 please file issues.
 
@@ -32,6 +32,7 @@ Requirements: Home Assistant 2026.10 or newer, English. Entities must be exposed
 | Mood and theme lighting | Lights in an area. Color and white tones only where the light supports them. |
 | Music, playlists, audiobooks, podcasts | The **Music Assistant** integration (Home Assistant add-on or server plus its integration) with a music provider, and speakers exposed as Music Assistant players. Without it, music requests are not offered. |
 | Weather | A weather integration in Home Assistant (Met.no is set up by default). |
+| Sports: next game, score, who won | The **Team Tracker** integration (from HACS), one sensor per team. Nothing needs exposing. |
 | Timers, shopping lists, your own custom sentences | Nothing: requests Fortify does not understand are offered to Home Assistant's built-in Assist first (can be turned off under Behavior). |
 | News and status feeds | A name and an RSS or Atom address for each feed, in Fortify's settings (up to 20). No other integration needed. Feedparser sensors or Feed Reader events already in Home Assistant can be added too. Summaries need a language model; without one the headlines are read. |
 | "Which room?" for voice requests | Voice satellites assigned to an area. |
@@ -169,6 +170,12 @@ Examples (names are whatever your devices are called; a room's name narrows a sh
   "do I need an umbrella", "how cold is it outside". The answer is what the entity reports, put in a sentence,
   never a model's guess. The first available weather entity is used, or the one chosen under Behavior. Indoor
   questions ("how warm is the basement") are left to your sensors.
+- **Sports** from your Team Tracker sensors (one per team, from HACS): "when do the Cubs play next", "what's the
+  score", "who's winning", "did United win", "is anyone playing today". The time, the score and the result are what
+  Team Tracker reports, put in a sentence, never a model's guess. Teams are found by the name you say ("Man U",
+  "Man Utd", "United", "the Hawks") or an alias on the sensor; a city several teams share answers for each of them.
+  Team Tracker shows a final score only until the next game is scheduled, so Fortify remembers each final score it
+  sees; until it has seen one it says it doesn't have the last score yet. The sensors don't need to be exposed.
 - **News and status feeds** (feeds added in settings, each with a name you would say, such as Sports, Launches or
   Spaceflight): "what's the news", "any launches today", "anything on spaceflight", "anything new on Hacker News",
   "any news about the launch", "summarize the tech news", "is GitHub down". It reads the newest few headlines,

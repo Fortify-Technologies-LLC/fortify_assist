@@ -224,6 +224,57 @@
   ],
   "not_understood": [
    "I'm still not following. Say it again with the device or room name."
+  ],
+  "list_added": [
+   "Added {item} to {list}."
+  ],
+  "list_which": [
+   "That could be {names}. Say the list's full name with the item."
+  ],
+  "list_unknown": [
+   "I couldn't find a list called {name}. Your lists are {names}."
+  ],
+  "sports_next": [
+   "{game}."
+  ],
+  "sports_live": [
+   "Right now, {score}."
+  ],
+  "sports_result": [
+   "{result}."
+  ],
+  "sports_no_game": [
+   "I don't see an upcoming game for {team}."
+  ],
+  "sports_not_live": [
+   "{team} aren't playing right now."
+  ],
+  "sports_none_live": [
+   "None of your teams are playing right now."
+  ],
+  "sports_today": [
+   "Today: {games}."
+  ],
+  "sports_not_today": [
+   "{team} don't play today."
+  ],
+  "sports_none_today": [
+   "None of your teams play today."
+  ],
+  "sports_none_scheduled": [
+   "I don't see an upcoming game for any of your teams."
+  ],
+  "sports_no_result": [
+   "I don't have the last {team} score yet."
+  ],
+  "sports_no_result_any": [
+   "I don't have a final score yet."
+  ],
+  "sports_unknown": [
+   "I don't follow {name}. I follow {names}."
+  ],
+  "sports_off": [
+   "I don't follow any teams yet. Add your teams with the Team Tracker integration and I'll keep track of them."
   ]
  },
  "chat_style": "Friendly, concise and factual."

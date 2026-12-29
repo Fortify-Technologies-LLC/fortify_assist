@@ -112,6 +112,8 @@ _PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^(?:have|get|tell|send|let|can) (?P<t>.+?) (?:to )?(?:clean|vacuum|hoover|mop)(?: up)? "
                 r"(?:in )?(?:the )?(?P<a>.+)$"), "clean_area"),
     (re.compile(r"^(?:vacuum|hoover|mop|clean)(?: up)? (?:in )?(?:the )?(?P<a>.+)$"), "clean_area"),
+    # "turn on plex on the bar tv": an app on a TV, not a device called "plex on bar tv"
+    (re.compile(r"^(?:turn|switch) on (?P<app>" + _APP + r")(?: app)? (?:on|in) (?P<t>.+)$"), "launch"),
     (re.compile(r"^(?:turn|switch|power|shut) (on|off) (.+)$"), "onoff_prefix"),
     (re.compile(r"^(?:power|shut) (down) (.+)$"), "onoff_prefix"),
     (re.compile(r"^(?:turn|switch|power|shut) (.+) (on|off)$"), "onoff_suffix"),
@@ -146,8 +148,21 @@ _BASE = {"turning": "turn", "switching": "switch", "shutting": "shut", "opening"
          "pausing": "pause", "starting": "start", "stopping": "stop", "killing": "kill", "muting": "mute",
          "raising": "raise", "lowering": "lower", "brightening": "brighten", "getting": "get", "making": "make"}
 _GERUND = re.compile(r"^(" + "|".join(_BASE) + r") (.+)$")
-_REWRITES: list[tuple[re.Pattern, str]] = [  # say it the plain way first; the patterns below do the rest
+_LEVEL = r"(?:to|at|up to|down to) (?P<n>\d+(?:\.\d+)?)(?: percent)?"
+_SET = r"(?:(?:set|turn|put|change|make|bring|crank|adjust) )?"
+_REWRITES: list = [  # say it the plain way first; the patterns below do the rest
     (re.compile(r"^(?P<v>turn|switch|shut|power) (?P<t>.+) of$"), r"\g<v> \g<t> off"),  # "turn the lights of"
+    # brightness said as a word: "set their brightness to 100", "the lamp brightness to 40", "brightness to 50"
+    (re.compile(rf"^{_SET}their brightness(?: level)? {_LEVEL}$"), r"set them to \g<n> percent"),
+    (re.compile(rf"^{_SET}its brightness(?: level)? {_LEVEL}$"), r"set it to \g<n> percent"),
+    (re.compile(rf"^{_SET}brightness(?: level)? (?:of|on|for) (?P<t>.+?) {_LEVEL}$"), r"set \g<t> to \g<n> percent"),
+    (re.compile(rf"^{_SET}brightness(?: level)? {_LEVEL}(?: (?P<w>(?:in|on) .+|here))?$"),
+     lambda m: f"set lights {m['w']} to {m['n']} percent" if m["w"] else f"set them to {m['n']} percent"),
+    (re.compile(rf"^{_SET}(?P<t>(?!brightness\b|up\b|down\b|on\b|off\b).+?) brightness(?: level)? {_LEVEL}$"),
+     r"set \g<t> to \g<n> percent"),
+    # "stop the music on the kitchen speaker": that speaker, not a device called "music on kitchen speaker"
+    (re.compile(r"^(?P<v>pause|stop|resume) (?:the )?(?:music|song|tunes|audio|podcast|audiobook) on (?P<t>.+)$"),
+     lambda m: f"{'pause' if m['v'] == 'stop' else m['v']} {m['t']}"),
     (re.compile(r"^(?:(?:set|make|turn|put|change) )?(?:volume|sound)(?: level)? (?:to |at )?(?P<n>\d+(?:\.\d+)?)"
                 r"(?: percent)?$"), r"set volume on music to \g<n>"),  # "volume 40 percent", "set the volume to 30"
     (re.compile(r"^(?:(?:turn|bring|put) )?(?P<d>up|down) (?:volume|sound) (?:on|of|for|in) (?P<t>.+)$"), r"turn \g<d> \g<t>"),

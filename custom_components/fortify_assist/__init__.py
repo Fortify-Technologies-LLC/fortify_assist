@@ -17,6 +17,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: FortifyConfigEntry) -> b
     await hass.async_add_executor_job(preload)  # read personality files off the event loop
     entry.runtime_data = Runtime.create(hass, entry)
     await entry.runtime_data.load_recent()  # what was heard and decided before the restart, for diagnostics
+    if entry.runtime_data.sports is not None:  # final scores remembered before the restart
+        await entry.runtime_data.sports.async_load()
+        entry.runtime_data.sports.start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
     return True
@@ -34,6 +37,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     from homeassistant.helpers.storage import Store
 
     await Store(hass, 1, f"fortify_assist.{entry.entry_id}.recent").async_remove()
+    await Store(hass, 1, f"fortify_assist.{entry.entry_id}.sports").async_remove()
 
 
 async def _options_updated(hass: HomeAssistant, entry: FortifyConfigEntry) -> None:

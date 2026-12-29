@@ -488,12 +488,18 @@ class Resolver:
         return any(e.domain == "light" and e.state == "on" and (not scope or e.area in scope)
                    for e in self.house.exposed())
 
-    def _active_player(self, intent: Intent, context_area: str | None) -> Resolution:
-        """'pause the music', 'turn it up', 'skip this song': whatever is playing, preferring this room."""
+    def _active_player(self, intent: Intent, context_area: str | None, areas: set[str] | None = None) -> Resolution:
+        """'pause the music', 'turn it up', 'skip this song': whatever is playing, preferring this room.
+        A room or floor that was named ('pause the music in the kitchen') is the only place looked at."""
         pick = self._active(None, context_area)
-        local = [e for e in pick if context_area and e.area == context_area]
-        chosen = local or pick
-        if intent.verb == "play" and not chosen:  # "play the music": resume on the speaker in this room
+        if areas:
+            chosen = [e for e in pick if e.area in areas]
+            if intent.verb == "play" and not chosen:
+                chosen = [e for e in self._music_players() if e.area in areas]
+        else:
+            local = [e for e in pick if context_area and e.area == context_area]
+            chosen = local or pick
+        if intent.verb == "play" and not chosen and not areas:  # "play the music": resume on this room's speaker
             chosen = [e for e in self._music_players() if context_area and e.area == context_area]
         if len(chosen) == 1:
             return self.finalize(intent, chosen)
@@ -673,7 +679,7 @@ class Resolver:
             domains = domains & (kind | ({"switch", "input_boolean"} if kind & {"light", "fan"} else set()))
 
         if (name in ACTIVE_WORDS or (not name and not areas)) and (intent.verb in TRANSPORT or intent.verb == "adjust"):
-            return self._active_player(intent, context_area)
+            return self._active_player(intent, context_area, areas)
         if (some := ONE_OF.match(name)) and intent.verb not in ("query_state", "query_value"):
             return self._which(intent, some.group("rest"), areas, context_area)
         if name in ("here", "this room", "the room", "in here") and intent.verb in ROOM_VERBS:

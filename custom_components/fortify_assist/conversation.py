@@ -122,14 +122,15 @@ class FortifyConversationEntity(conversation.ConversationEntity, conversation.Ab
         rt = self.runtime
         if outcome.message:  # a hand-off nobody took: the honest fallback the rules prepared
             return outcome.message
-        if (planned := rt.pipeline.chat_plan(user_input.text, area)) is not None:
+        # once the model has read it as conversation, only the home's own room and device names keep it from chat
+        if (planned := rt.pipeline.chat_plan(user_input.text, area, model_chat=outcome.model_chat)) is not None:
             return planned
-        home = rt.pipeline.home_talk(user_input.text)
+        home = rt.pipeline.home_talk(user_input.text, own_only=outcome.model_chat)
         rooms = [name for name, _ in rt.pipeline.house.areas.values()] if home else []
         facts = rt.pipeline.home_facts(user_input.text, area) if home else []  # keeps chat honest about the home
         return await rt.chatter.reply(
             self._history(chat_log) or rt.earlier_turns(speaker), user_input.text, dt_util.now(), rooms, facts,
-            home_request=home)
+            home_request=home, command=rt.pipeline.commanding(user_input.text))
 
     # ---- the conversation ----------------------------------------------------------------
 

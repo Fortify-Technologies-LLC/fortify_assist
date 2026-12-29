@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timezone
 from dataclasses import dataclass, field, replace
 
-from . import ambience, feeds, music, qa, weather
+from . import ambience, feeds, lists, music, qa, sports, weather
 from .index import EntityIndex
 from .llm import LLMClient
 from .controls import ADJUST_WORDS, COLOR_MODES, COLORS, WHITES
@@ -36,6 +36,9 @@ POINTING_TARGETS = {"it", "them", "they", "those", "these", "that", "this", "bot
 # ("... and make them 100 percent") means the device of the clause before it
 SETTING_ONLY = re.compile(r"^(?:(?:make|set|turn|put) )?(?:the )?(?:it|them|they|those|these|both|"
                           r"brightness|brightness level|level|colou?r)(?:'?s? brightness)?$")
+# "set the brightness to 100" names no device: the lights just talked about, else this room's
+LEVEL_ONLY = re.compile(r"^(?:(?:set|turn|put|change|make|bring|crank|adjust) )?(?P<p>their |its )?brightness(?: level)? "
+                        r"(?:to|at|up to|down to) (?P<n>\d+(?:\.\d+)?)(?: percent)?$")
 AMOUNT = re.compile(r"^(?:(?:even|a|little|bit|tad|touch|slightly|lot|much|way|tiny) )+")
 # "change them back to white" is "change them to white"; "make them white again" is "make them white"
 _SETTING_WORDS = "|".join(sorted((re.escape(w) for w in COLORS | set(WHITES)), key=len, reverse=True))
@@ -93,9 +96,13 @@ LATER = re.compile(r"\b(?:in|after) (?:\d+|an?|half an?|couple(?: of)?|few) (?:s
                    r"|\bat (?:\d{1,2}:\d\d|\d{1,2} ?(?:am|pm|a\.m\.|p\.m\.|o'clock)|(?:[1-9]|1[0-2])$)"
                    r"|\b(?:tonight|tomorrow|later|every (?:day|morning|night|evening)|"
                    r"at (?:sunset|sunrise|noon|midnight|dusk|dawn))\b")
+# Only what changes by the minute. "Today", "tonight" and "right now" alone are not news: "how are you doing today"
 LIVE = re.compile(r"\b(?:flew over|flying over|fly over|overhead right now|last night|score|scores|who won|"
-                  r"who is winning|price|prices|traffic|right now|currently|latest|breaking|"
-                  r"weather|forecast|news|headlines|today|tonight|tomorrow|yesterday|this (?:morning|week|weekend))\b")
+                  r"who is winning|price|prices|traffic|currently|latest|breaking|"
+                  r"weather|forecast|news|headlines|tomorrow|yesterday|this (?:morning|week|weekend))\b")
+# what may come before the verb of a request: "please turn", "can you set", "go ahead and play"
+LEAD_IN = re.compile(r"^(?:(?:please|just|now|then|and|also|ok|okay|hey|so|go ahead and|"
+                     r"(?:can|could|would|will) you(?: please)?|i (?:want|need) you to|i would like you to)\s+)+")
 SPOT_VERBS = {"turn", "switch", "shut", "open", "close", "lock", "unlock", "set", "dim", "brighten", "pause", "mute",
               "kill", "get", "put", "make", "start", "stop"}
 NOT_PREAMBLE = {"if", "when", "whenever", "unless", "before", "after", "until", "while", "to", "you", "i"}
@@ -220,11 +227,13 @@ class Pipeline:
                  llm_tiers: list[LLMClient] | None = None, persona: Persona | None = None,
                  music_provider: music.MusicProvider | None = None, feed_source: feeds.FeedSource | None = None,
                  feed_count: int = 3, feed_summary: bool = False,
-                 weather_source: weather.WeatherSource | None = None, now=datetime.now, home_chat: bool = False):
+                 weather_source: weather.WeatherSource | None = None, now=datetime.now, home_chat: bool = False,
+                 sports_source: sports.SportsSource | None = None):
         self.now = now  # local wall-clock time; Home Assistant passes its own, which knows the home's time zone
         self.home_chat = home_chat  # may the language model answer questions about the home (needs a capable model)
         self.music = music_provider
         self.weather = weather_source
+        self.sports = sports_source  # Team Tracker: the next game, the score, who won
         self.feeds, self.feed_count, self.feed_summary = feed_source, feed_count, feed_summary
         self.config = config or Config()
         self.persona = persona or Persona()
@@ -286,6 +295,8 @@ class Pipeline:
     async def _ahandle(self, utterance: str, context_area: str | None, conversation_id: str | None,
                        key: str | None) -> Outcome:
         utterance = _tidy(self._strip_name(utterance))
+        if (level := LEVEL_ONLY.match(normalize(utterance))):
+            utterance = f"set {'it' if level['p'] == 'its ' else 'them'} to {level['n']} percent"
         self.trace = []
         pending = self._pending.get(conversation_id) if conversation_id else None
         if pending and pending.kind == "llm_clarify":
@@ -301,9 +312,14 @@ class Pipeline:
         if not (pending and pending.expires >= self.clock()):
             said = tokens(utterance)
             if said and all(len(w) <= 1 for w in said):  # a stray "a" from speech-to-text is not a request
-                return Outcome(Kind.CHAT, message=self.responder.say("no_action"))
+                return Outcome(Kind.CHAT, message=self.responder.say("chat_unsure"))
             if NEGATIVE.search(utterance.lower()):  # "-5 percent": never quietly act on 5
-                return Outcome(Kind.CHAT, message=self.responder.say("no_action"))
+                return Outcome(Kind.CHAT, message=self.responder.say(
+                    "no_action" if self.commanding(utterance) else "chat_unsure"))
+        if self.sports is not None and (sq := sports.ask(utterance, games := self.sports.games())) is not None:
+            # before music ("when do the blues play" is not a song) and before any model, which makes up scores
+            return Outcome(Kind.ANSWER, message=sports.answer(sq, games, self.sports.last_final, self.now(),
+                                                              self.responder.say))
         if self.feeds is not None and (asked := feeds.ask(utterance, self.feeds.names())) is not None \
                 and not self._resolvable(utterance, context_area):
             return await self._news(asked, utterance)
@@ -318,6 +334,8 @@ class Pipeline:
             referred = self._refer(utterance, context_area, conversation_id, key)
             if referred is not None:
                 return referred
+            if (listed := self._list(utterance)) is not None:
+                return listed
             if (later := self._later(utterance, context_area)) is not None:
                 return later
             if (own := self._named_scene(utterance, conversation_id, exact=True)) is not None:
@@ -330,12 +348,15 @@ class Pipeline:
         if CAUTION.search(normalize(utterance)):
             return out  # "don't..." / "except...": a paraphraser that drops one word does the opposite
         if self.parser is not None and self._home_related(utterance, context_area):
+            if self.plain_chat(utterance):  # a question or remark with nothing of the home in it: one model call, not two
+                self.trace = ["routing skipped: plain conversation"]
+                return Outcome(Kind.CHAT)
             parsed = await self.parser.parse(utterance, context_area)
             self.trace = list(self.parser.last_trace)
             if parsed is None:
                 return out
             if parsed[0].chat:
-                return Outcome(Kind.CHAT)
+                return Outcome(Kind.CHAT, model_chat=True)
             resolutions = [self._aimed(i, context_area, key) for i in parsed[0].intents]
             for n, r in enumerate(resolutions):  # a mood we have no look for: let the model design one
                 if r.needs_design and self.llm_tiers and (palette := await ambience.design(self.llm_tiers, r.needs_design)):
@@ -378,6 +399,23 @@ class Pipeline:
                 return Outcome(Kind.ANSWER, message=say("qa_inv_none", what="scenes", where="the house"))
             return Outcome(Kind.ANSWER, message=say("scenes_list", names=qa.join_names(names, limit=12)))
         return None
+
+    def _list(self, utterance: str) -> Outcome | None:
+        """"Add milk to the shopping list": added to the list it means, found by name or alias even when said
+        loosely. Removing and ticking off are still left to Home Assistant's own Assist."""
+        asked = lists.ask(utterance, list(self.house.lists.values()))
+        if asked is None:
+            return None
+        say = self.responder.say
+        names = qa.join_names(sorted(e.name for e in self.house.lists.values()), limit=10)
+        if len(asked.matches) == 1:
+            target = asked.matches[0]
+            return Outcome(Kind.ACTION, [Action.make("todo.add_item", target.id, {"item": asked.item})],
+                           message=say("list_added", item=asked.item, list=target.name))
+        if asked.matches:
+            return Outcome(Kind.ANSWER, message=say("list_which", names=qa.join_names(
+                sorted(e.name for e in asked.matches), limit=10)))
+        return Outcome(Kind.ANSWER, message=say("list_unknown", name=asked.said, names=names))
 
     def _later(self, utterance: str, context_area: str | None) -> Outcome | None:
         """Timers, reminders, lists and "in 10 minutes": not ours. Home Assistant's own Assist may do them;
@@ -445,37 +483,63 @@ class Pipeline:
                            message=self.responder.say("confirm", verb="start", names=label(found[0], self.house)))
         return self._combine([res], cid)
 
-    def chat_plan(self, utterance: str, context_area: str | None = None) -> str | None:
+    def chat_plan(self, utterance: str, context_area: str | None = None, model_chat: bool = False) -> str | None:
         """What to say when nothing was understood, without a model; None when the model may answer.
         Chat can never act, and a small model asked about the home makes things up, so talk that names the
-        home's own rooms or devices only reaches a model when that has been allowed in settings."""
+        home's own rooms or devices only reaches a model when that has been allowed in settings.
+        `model_chat`: the language model already read this as conversation. Then only the home's own room and
+        device names keep it from the chat reply; "the speed of light" is not about a lamp."""
         text = normalize(utterance)
         if LIVE.search(text):  # no model knows what flew over, who won last night or what it is like outside
             return self.responder.say("chat_unsure")
-        if not self.home_talk(utterance):
+        if not self.home_talk(utterance, own_only=model_chat):
             return None
         if HISTORY_Q.match(text):
             return self.responder.say("no_history")
-        if not QUESTION.match(text):
+        if self.commanding(utterance):  # "which device or room?" only answers a request that was cut short
             return self.responder.say("no_action")
-        return None if self.home_chat else self.responder.say("home_unsure")
+        if self.asking(utterance):
+            return None if self.home_chat else self.responder.say("home_unsure")
+        return self.responder.say("chat_unsure")  # a remark about the home: nothing to do, nothing to ask
 
-    def home_talk(self, utterance: str) -> bool:
+    @staticmethod
+    def commanding(utterance: str) -> bool:
+        """Does it start like a request: a command verb first, after "please", "can you" and the like?"""
+        text = LEAD_IN.sub("", normalize(utterance))
+        return text.split(" ", 1)[0] in COMMAND_WORDS
+
+    @staticmethod
+    def asking(utterance: str) -> bool:
+        """A question anywhere in it: "I'm sorry, what was that? What's the speed of light again?"."""
+        return utterance.rstrip().endswith("?") or any(
+            QUESTION.match(normalize(s)) for s in re.split(r"[.!?]+", utterance) if s.strip())
+
+    def plain_chat(self, utterance: str) -> bool:
+        """Talk with nothing of the home in it: no command word anywhere, no room or device of the home's own, no
+        kind of device outside a general-knowledge question. It goes straight to the chat reply."""
+        own = {w for n in self.persona.names() for w in n.replace(".", "").split()}
+        return not self.home_talk(utterance) and not ({w for w in tokens(utterance) if w not in own} & COMMAND_WORDS)
+
+    def home_talk(self, utterance: str, own_only: bool = False) -> bool:
         """Stricter than _home_related: a command word first, a device-type word, or the full name of one of the
-        home's rooms or devices. "Who won the game last night" is not about a scene called Movie Night."""
+        home's rooms or devices. "Who won the game last night" is not about a scene called Movie Night.
+        `own_only`: only the full name of one of the home's rooms or devices counts."""
         own = {w for n in self.persona.names() for w in n.replace(".", "").split()}
         words = [w for w in tokens(utterance) if w not in own]
         if not words:
             return False
-        if set(words) & POINTING_TARGETS and set(words) & CHANGE_WORDS:
-            return True  # "I need them back on": about something in the home, whatever it points at
-        if words[0] in COMMAND_WORDS or set(words) & HOME_WORDS:
-            return True
-        if set(words) & (WORD_DOMAINS.keys() - {"warm", "cold", "cool", "play", "bright"}):
-            # a kind of device was named. In a general-knowledge question ("what is the speed of light", "who
-            # invented the light bulb") that is not the home, unless something else says it is.
-            if not KNOWLEDGE.match(normalize(utterance)) or set(words) & HOME_CUES:
+        if not own_only:
+            if set(words) & POINTING_TARGETS and set(words) & CHANGE_WORDS:
+                return True  # "I need them back on": about something in the home, whatever it points at
+            if words[0] in COMMAND_WORDS or set(words) & HOME_WORDS:
                 return True
+            if set(words) & (WORD_DOMAINS.keys() - {"warm", "cold", "cool", "play", "bright"}):
+                # a kind of device was named. In a general-knowledge question ("what is the speed of light", "who
+                # invented the light bulb") that is not the home, unless something else says it is. The question
+                # may follow a lead-in: "I'm just asking you a question. What is the speed of light?"
+                knowledge = any(KNOWLEDGE.match(normalize(s)) for s in re.split(r"[.!?]+", utterance) if s.strip())
+                if not knowledge or set(words) & HOME_CUES:
+                    return True
         joined = " " + " ".join(words) + " "
         names = [toks for _id, toks in self.index._areas] + [toks for _e, toks, w in self.index._phrases if w == 1.0]
         return any(len(" ".join(t)) >= 3 and f" {' '.join(t)} " in joined for t in names)
@@ -588,7 +652,8 @@ class Pipeline:
                 if PLURAL_POINTING.search(text) and not intent.is_query:  # "turn these on": the lights in this room
                     return self._combine([self.resolver.resolve(replace(intent, target="lights"), area)], cid)
                 return self._combine([self.resolver.resolve(intent, area)], cid) if said != text else None
-            return Outcome(Kind.CHAT, message=self.responder.say("no_action"))
+            # "turn it off" with nothing to point at: ask which. "Is it on?" is a question: never "which device"
+            return Outcome(Kind.CHAT, message=self.responder.say("chat_unsure" if intent.is_query else "no_action"))
         return self._also(text, area, cid, ctx) if ctx and ctx.intents else None
 
     @staticmethod

@@ -426,9 +426,9 @@ async def test_the_time_comes_from_the_clock_not_a_model(hass):
 
 async def test_a_question_that_goes_nowhere_is_not_asked_twice(hass):
     await setup_entry(hass)
-    first, r1 = await say(hass, "blah the gizmo lights", device_id="dev1")
-    second, r2 = await say(hass, "blah the gizmo lights", device_id="dev1")
-    third, r3 = await say(hass, "blah the gizmo lights", device_id="dev1")
+    first, r1 = await say(hass, "turn the gizmo lights", device_id="dev1")
+    second, r2 = await say(hass, "turn the gizmo lights", device_id="dev1")
+    third, r3 = await say(hass, "turn the gizmo lights", device_id="dev1")
     assert first.endswith("?") and r1.continue_conversation
     assert not second.endswith("?") and not r2.continue_conversation and "device or room name" in second
     assert not r3.continue_conversation
@@ -438,9 +438,9 @@ async def test_understanding_something_resets_the_count(hass):
     await setup_entry(hass)
     expose(hass, "light.deck", "Deck Lights")
     light_services(hass)
-    await say(hass, "blah the gizmo lights", device_id="dev1")
+    await say(hass, "turn the gizmo lights", device_id="dev1")
     await say(hass, "turn on the deck lights", device_id="dev1")
-    again, result = await say(hass, "blah the gizmo lights", device_id="dev1")
+    again, result = await say(hass, "turn the gizmo lights", device_id="dev1")
     assert again.endswith("?") and result.continue_conversation
 
 
@@ -481,3 +481,22 @@ async def test_a_room_is_found_by_its_alias(hass):
     calls = light_services(hass)
     await say(hass, "turn on the lights in the lab")
     assert [c[1] for c in calls] == ["light.bench"]
+
+
+async def test_a_list_is_found_by_the_name_people_say(hass):
+    entry = er.async_get(hass).async_get_or_create("todo", "test", "bench", suggested_object_id="workbench")
+    er.async_get(hass).async_update_entity(entry.entity_id, aliases={"bench tasks"})
+    expose(hass, entry.entity_id, "Workbench Task List", state="3")
+    added = []
+
+    async def add_item(call):
+        added.append((call.data["entity_id"], call.data["item"]))
+
+    hass.services.async_register("todo", "add_item", add_item)
+    await setup_entry(hass)
+    speech, _ = await say(hass, "Add new drill bits to the workbench To Do List.")
+    assert added and added[0][1] == "new drill bits" and "Workbench Task List" in speech
+    await say(hass, "put sandpaper on the bench tasks")
+    assert added[-1][1] == "sandpaper"
+    speech, _ = await say(hass, "add a rake to the garden to do list")
+    assert len(added) == 2 and "Workbench Task List" in speech

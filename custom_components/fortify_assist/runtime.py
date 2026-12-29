@@ -34,6 +34,7 @@ from .house import build_house, refresh_states
 from .ha_io import make_transport
 from .ha_feeds import HaFeeds, feed_list
 from .ha_weather import HaWeather
+from .ha_sports import HaSports
 from .ha_music import MassMusic
 
 
@@ -82,6 +83,7 @@ class Runtime:
     pipeline: Pipeline
     chatter: Chatter
     feeds: HaFeeds | None = None
+    sports: HaSports | None = None
     dirty: bool = True
     ha_fallback: bool = True
     recent: deque = field(default_factory=lambda: deque(maxlen=RECENT_KEPT))  # last requests, for diagnostics
@@ -135,12 +137,13 @@ class Runtime:
         config = Config(confirm_sensitive=options.get(CONF_CONFIRM_SENSITIVE, True),
                         strip_assistant_name=options.get(CONF_STRIP_NAME, True))
         feeds = HaFeeds(hass, feed_list(options.get(CONF_FEEDS)), options.get(CONF_FEED_ENTITIES, []))
+        sports = HaSports(hass, Store(hass, 1, f"fortify_assist.{entry.entry_id}.sports"))
         pipeline = Pipeline(House({}, {}, {}), config, llm_tiers=tiers, persona=persona, music_provider=MassMusic(hass),
                             feed_source=feeds, feed_count=int(options.get(CONF_FEED_COUNT, DEFAULT_FEED_COUNT)),
                             feed_summary=options.get(CONF_FEED_SUMMARY, False),
                             weather_source=HaWeather(hass, options.get(CONF_WEATHER_ENTITY)), now=dt_util.now,
-                            home_chat=options.get(CONF_HOME_CHAT, False))
-        rt = cls(hass, persona, pipeline.responder, pipeline, Chatter(persona, pipeline.responder, tiers), feeds,
+                            home_chat=options.get(CONF_HOME_CHAT, False), sports_source=sports)
+        rt = cls(hass, persona, pipeline.responder, pipeline, Chatter(persona, pipeline.responder, tiers), feeds, sports,
                  ha_fallback=options.get(CONF_HA_FALLBACK, True),
                  store=Store(hass, 1, f"fortify_assist.{entry.entry_id}.recent"))
         rt._listen()
@@ -190,5 +193,7 @@ class Runtime:
     def stop(self) -> None:
         if self.feeds:
             self.feeds.stop()
+        if self.sports:
+            self.sports.stop()
         while self._unsubs:
             self._unsubs.pop()()

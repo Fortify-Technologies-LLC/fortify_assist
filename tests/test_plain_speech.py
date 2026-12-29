@@ -166,4 +166,5 @@ def test_a_casual_follow_up_uses_what_was_just_done(second):
 
 def test_a_follow_up_nobody_understood_never_reaches_a_model():
     p = pipe()
-    assert p.home_talk("i need them back on") and "Which device or room" in p.chat_plan("blah them back on")
+    assert p.home_talk("i need them back on") and p.chat_plan("blah them back on") is not None
+    assert "Which device or room" in p.chat_plan("turn blah them back on")

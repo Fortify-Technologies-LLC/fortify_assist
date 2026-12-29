@@ -35,7 +35,13 @@ DONE = re.compile(r"^\W*(?:done|all set|all done|sorted|success\w*|completed?)\b
 # The assistant runs the home. A model that says otherwise tells people to stop asking it for anything.
 DENIAL = re.compile(r"\b(?:can(?:'t|not| not)|unable to|not able to|don't have|do not have|doesn't include|no (?:access|control|ability))"
                     r"\b[^.!?]{0,50}\b(?:control|access|change|turn|switch|adjust|interact|devices?|lights?|smart home)\b"
-                    r"|\b(?:as|just|only|am|i'm) an ai\b", re.I)
+                    r"|\b(?:as|just|only|am|i'm) an (?:ai|artificial intelligence)\b", re.I)
+# Small models answer harmless talk overheard in the room with a canned safety refusal ("I cannot provide
+# information on illegal acts", "my programming strictly forbids..."). Saying that aloud is never right.
+REFUSAL = re.compile(r"\b(?:illegal (?:acts?|activit\w+)|hate speech|sexually explicit|erotica|safety guidelines|"
+                     r"violates? (?:my |the |our )?(?:guidelines|polic\w+|safety)|"
+                     r"(?:cannot|can't|can not|won't|will not|unable to) (?:fulfill|comply with) (?:that|this|your)|"
+                     r"programming (?:strictly )?(?:forbids|prohibits)|my programming constraints)\b", re.I)
 # The small model sometimes fills an example with made-up names instead of the home's real ones.
 PLACEHOLDER = re.compile(r"\b(?:Room \d|[Dd]evice [A-Z0-9])\b")
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
@@ -64,7 +70,8 @@ def system_prompt(persona: Persona, style: str, now: datetime, rooms: list[str],
         "Your replies are spoken aloud. Answer the question directly in one or two short sentences of plain "
         "text: no lists, no markdown, no emoji. Do not introduce yourself, do not mention the date or time "
         "unless asked, and do not offer more help or ask a question back. General knowledge, jokes and small "
-        "talk are all welcome: answer them plainly from what you know, and stay in character while you do.")
+        "talk are all welcome: answer them plainly from what you know, and stay in character while you do. "
+        "Never guess a sports score, a result or when a game is: if asked, say you don't know.")
     if home:
         if rooms:
             lines.append("Rooms in the home: " + ", ".join(rooms) + ".")
@@ -111,8 +118,11 @@ class Chatter:
         return bool(names) and bool(re.match(rf"\W*(?:i am|i'm|my name is|this is)\s+(?:{names})\b", text.lower()))
 
     async def reply(self, history: list[tuple[str, str]], user_text: str, now: datetime,
-                    rooms: list[str], facts: list[str] | None = None, home_request: bool = False) -> str:
-        """`history` is [(role, text)] with role 'user' or 'assistant', oldest first, without user_text."""
+                    rooms: list[str], facts: list[str] | None = None, home_request: bool = False,
+                    command: bool = False) -> str:
+        """`history` is [(role, text)] with role 'user' or 'assistant', oldest first, without user_text.
+        `command`: it started like a request ("turn the..."), so a reply that cannot be spoken asks which device
+        or room. A question or a remark is never answered with that question."""
         self.last_trace = []
         if not self.tiers:
             return self.responder.say("chat_off")
@@ -121,6 +131,7 @@ class Chatter:
         messages += [{"role": r, "content": t} for r, t in history[-HISTORY_TURNS * 2:]]
         messages.append({"role": "user", "content": user_text})
         self.last_trace = []
+        unsure = "no_action" if command else "home_unsure" if home_request else "chat_unsure"
         for client in self.tiers:
             try:
                 text = clean(await client.chat(messages))
@@ -130,10 +141,13 @@ class Chatter:
             about_home = home_request or bool(HOME_THING.search(text))  # the reply itself talks about devices
             if text and ((about_home and CLAIM.search(text)) or (home_request and not facts and STATE_CLAIM.search(text))):
                 self.last_trace.append(f"{client.name}: claimed an action; replaced")  # chat can never act
-                return self.responder.say("no_action" if home_request else "chat_unsure")
+                return self.responder.say(unsure)
             if text and (DENIAL.search(text) or PLACEHOLDER.search(text)):
                 self.last_trace.append(f"{client.name}: denied running the home; replaced")
-                return self.responder.say("no_action" if home_request else "chat_unsure")
+                return self.responder.say(unsure)
+            if text and REFUSAL.search(text):
+                self.last_trace.append(f"{client.name}: canned refusal; replaced")
+                return self.responder.say("chat_unsure")
             if text and self._introduces_itself(text, user_text):
                 self.last_trace.append(f"{client.name}: introduced itself unasked; replaced")
                 return self.responder.say("chat_unsure")

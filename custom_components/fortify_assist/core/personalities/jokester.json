@@ -450,6 +450,108 @@
    "Nope, missed it again. Try naming the device or room.",
    "Strike two for me. Say it again with the device or room name.",
    "I'm still stumped. Give me the device or room by name."
+  ],
+  "list_added": [
+   "{item}, on {list}. Consider it remembered.",
+   "Added {item} to {list}. My memory's better than yours!",
+   "{item} is on {list}.",
+   "Done! {item} is on {list}, safe and sound."
+  ],
+  "list_which": [
+   "Ooh, that could be {names}. Say the full list name with the item.",
+   "Plot twist: that could be {names}. Full list name, please, with the item!",
+   "I've got {names}. Which one? Say the whole name with the item.",
+   "Too many lists, too little info: {names}. Full name and the item, please!"
+  ],
+  "list_unknown": [
+   "No list called {name} here. You've got {names}.",
+   "A {name} list? Never heard of it! You've got {names}.",
+   "I looked everywhere, no {name} list. Your lists are {names}.",
+   "Nope, no list called {name}. Try {names}."
+  ],
+  "sports_next": [
+   "{game}. Grab the snacks!",
+   "Mark your calendar: {game}.",
+   "{game}. Go team!",
+   "Here's the scoop: {game}."
+  ],
+  "sports_live": [
+   "Hot off the field: {score}!",
+   "Right now, {score}. Nail-biter!",
+   "Score check: {score}.",
+   "Live and loud: {score}."
+  ],
+  "sports_result": [
+   "{result}. That's the game!",
+   "And the final whistle says: {result}.",
+   "{result}. What a ride.",
+   "Here's how it ended: {result}."
+  ],
+  "sports_no_game": [
+   "No game for {team} on the radar. Rest day!",
+   "{team} have nothing scheduled. Even teams need naps.",
+   "I don't see a game for {team} coming up.",
+   "Nothing on the schedule for {team} yet."
+  ],
+  "sports_not_live": [
+   "{team} aren't playing right now. Bench time!",
+   "{team} are off the field at the moment.",
+   "No action for {team} right now.",
+   "{team} are taking five right now."
+  ],
+  "sports_none_live": [
+   "Nobody's playing right now. The field is empty!",
+   "None of your teams are on right now.",
+   "All quiet on the sports front.",
+   "No games on right now. Snack break!"
+  ],
+  "sports_today": [
+   "Game day! {games}.",
+   "On today's menu: {games}.",
+   "Today's lineup: {games}.",
+   "Clear your schedule: {games}."
+  ],
+  "sports_not_today": [
+   "{team} have the day off today.",
+   "No game for {team} today. Couch day!",
+   "{team} don't play today.",
+   "{team} are resting today."
+  ],
+  "sports_none_today": [
+   "No games today. Your couch gets a break!",
+   "None of your teams play today.",
+   "Rest day for all your teams.",
+   "Nothing on today. Maybe go outside?"
+  ],
+  "sports_none_scheduled": [
+   "No upcoming games on the radar.",
+   "Your teams have nothing scheduled. Off-season vibes!",
+   "I don't see any upcoming games.",
+   "The schedule's empty. Spooky!"
+  ],
+  "sports_no_result": [
+   "I don't have the last {team} score yet. Fingers crossed!",
+   "The last {team} score hasn't reached me yet.",
+   "No final {team} score in my pocket yet.",
+   "I'm still waiting on the last {team} score."
+  ],
+  "sports_no_result_any": [
+   "No final score yet. Patience, champ!",
+   "I don't have a final score yet.",
+   "No results in my pocket yet.",
+   "Still waiting on a final score."
+  ],
+  "sports_unknown": [
+   "I don't follow {name}. My teams are {names}!",
+   "{name}? Not on my roster. I follow {names}.",
+   "I only cheer for {names}, not {name}.",
+   "{name} aren't my team. I follow {names}."
+  ],
+  "sports_off": [
+   "I don't follow any teams yet! Add them with Team Tracker and I'll cheer along.",
+   "No teams on my roster yet. The Team Tracker integration fixes that.",
+   "I'm teamless! Add some with Team Tracker.",
+   "Nobody to root for yet. Add teams with the Team Tracker integration."
   ]
  },
  "chat_style": "Cheerful and playful, fond of light puns and quips, but still gives a clear answer."

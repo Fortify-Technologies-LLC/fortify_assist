@@ -259,7 +259,7 @@ def test_normal_replies_are_not_flagged(fine):
 def test_chat_never_claims_it_did_something_in_the_home():
     p = Persona()
     chat = Chatter(p, Responder(p), [ScriptedLLM([], chat_replies=["Sure, I've turned the workshop lights orange!"])])
-    said = asyncio.run(chat.reply([], "make it spooky", NOW, [], None, home_request=True))
+    said = asyncio.run(chat.reply([], "make it spooky", NOW, [], None, home_request=True, command=True))
     assert "turned" not in said and "Which device" in said
     free = Chatter(p, Responder(p), [ScriptedLLM([], chat_replies=["Sure, I've turned the page."])])
     assert asyncio.run(free.reply([], "tell me a story", NOW, [], None)) == "Sure, I've turned the page."
@@ -270,6 +270,6 @@ def test_chat_never_invents_a_device_state_for_a_home_request():
     made_up = "The lights were off but they are on and warm white at 75 percent brightness right behind you."
     chat = Chatter(p, Responder(p), [ScriptedLLM([], chat_replies=[made_up])])
     said = asyncio.run(chat.reply([], "warm white in the bar", NOW, [], None, home_request=True))
-    assert "75" not in said and "Which device" in said
+    assert "75" not in said and "not sure" in said
     fine = Chatter(p, Responder(p), [ScriptedLLM([], chat_replies=["Halloween is on October thirty first."])])
     assert "Halloween" in asyncio.run(fine.reply([], "when is halloween", NOW, [], None))

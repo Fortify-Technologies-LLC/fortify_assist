@@ -30,11 +30,17 @@ def build_house(hass: HomeAssistant) -> House:
     area_aliases = {a.id: sorted(x for x in a.aliases if isinstance(x, str)) for a in area_list if a.aliases}
     ent_reg, dev_reg = er.async_get(hass), dr.async_get(hass)
     entities: dict[str, Entity] = {}
+    lists: dict[str, Entity] = {}
     for state in hass.states.async_all():
         domain = state.entity_id.split(".", 1)[0]
-        if domain not in DOMAINS or not async_should_expose(hass, ASSISTANT, state.entity_id):
+        if domain not in DOMAINS | {"todo"} or not async_should_expose(hass, ASSISTANT, state.entity_id):
             continue
         entry = ent_reg.async_get(state.entity_id)
+        if domain == "todo":  # kept apart: a list is something to add to, never a device to switch
+            lists[state.entity_id] = Entity(
+                id=state.entity_id, name=state.name, state=state.state,
+                aliases=sorted(a for a in entry.aliases if isinstance(a, str)) if entry else [])
+            continue
         area_id = entry.area_id if entry else None
         if area_id is None and entry and entry.device_id and (device := dev_reg.async_get(entry.device_id)):
             area_id = device.area_id
@@ -52,7 +58,7 @@ def build_house(hass: HomeAssistant) -> House:
             unit=state.attributes.get("unit_of_measurement"),
             attributes=_attributes(state),
         )
-    return House(floors, areas, entities, floor_info, area_aliases)
+    return House(floors, areas, entities, floor_info, area_aliases, lists)
 
 
 def refresh_states(hass: HomeAssistant, house: House) -> None:

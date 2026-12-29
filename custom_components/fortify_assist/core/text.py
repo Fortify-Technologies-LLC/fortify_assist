@@ -25,7 +25,9 @@ _DROP = {"the", "my", "both"}
 _HEARD = {"lites": "lights", "lite": "light", "lighs": "lights", "lihgts": "lights", "ligths": "lights",
           "ligts": "lights", "lightes": "lights", "teh": "the", "trun": "turn", "tern": "turn", "tunr": "turn",
           "turnn": "turn", "swtich": "switch", "telly": "television", "tellies": "tvs",
-          "televisions": "tvs", "tv's": "tvs"}  # slips and synonyms, said the one way the rest of the code knows
+          "televisions": "tvs", "tv's": "tvs",
+          "1st": "first", "2nd": "second", "3rd": "third", "4th": "fourth", "5th": "fifth"}  # "1st floor"
+# slips and synonyms, said the one way the rest of the code knows
 STOP = {"a", "an", "of", "to", "in", "on", "at", "me", "my", "is", "are", "it", "the", "and", "or", "do", "you",
         "i", "this", "that", "so", "for", "with", "be", "can", "please"}  # words that prove nothing about a request
 _VOWELS = "aeiouy"

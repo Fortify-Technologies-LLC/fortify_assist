@@ -93,6 +93,23 @@ KEYS: dict[str, set[str]] = {
     "secure_yes": set(),
     "secure_no": {"names"},
     "not_understood": set(),
+    "list_added": {"item", "list"},
+    "list_which": {"names"},
+    "list_unknown": {"name", "names"},
+    "sports_next": {"game"},
+    "sports_live": {"score"},
+    "sports_result": {"result"},
+    "sports_no_game": {"team"},
+    "sports_not_live": {"team"},
+    "sports_none_live": set(),
+    "sports_today": {"games"},
+    "sports_not_today": {"team"},
+    "sports_none_today": set(),
+    "sports_none_scheduled": set(),
+    "sports_no_result": {"team"},
+    "sports_no_result_any": set(),
+    "sports_unknown": {"name", "names"},
+    "sports_off": set(),
 }
 OPTIONAL_SLOTS: dict[str, set[str]] = {"qa_inv_list": {"be"}, "qa_inv_count": {"be"}}
 

@@ -36,6 +36,7 @@ class Outcome:
     entities: list[str] = field(default_factory=list)  # for ANSWER / CLARIFY candidates
     message: str = ""
     handoff: bool = False  # CHAT only: Home Assistant's own Assist may know this one (timers, lists); else say message
+    model_chat: bool = False  # CHAT only: the language model read it as conversation, not a request
 
 
 @dataclass
@@ -69,6 +70,7 @@ class House:
     entities: dict[str, Entity]
     floor_info: dict[str, tuple[int | None, list[str]]] = field(default_factory=dict)  # id -> (level, aliases)
     area_aliases: dict[str, list[str]] = field(default_factory=dict)  # id -> other names people use for the room
+    lists: dict[str, Entity] = field(default_factory=dict)  # to-do and shopping lists; never devices to switch
 
     def area_name(self, area_id: str | None) -> str | None:
         return self.areas[area_id][0] if area_id else None

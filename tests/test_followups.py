@@ -133,7 +133,7 @@ def test_chat_never_denies_running_the_home(reply):
     chat = Chatter(Persona(), Responder(Persona()), [ScriptedLLM([], chat_replies=[reply])])
     said = asyncio.run(chat.reply([], "tell me about the lights", datetime(2026, 10, 31, 9), [],
                                 home_request=True))
-    assert said == "I didn't catch that. Which device or room do you mean?"
+    assert said == "I'm not sure. I can tell you what's on, open or locked, or what a sensor reads."
 
 
 def test_chat_is_told_the_truth_about_the_home():
@@ -147,7 +147,7 @@ def test_a_made_up_past_action_is_not_spoken():
     reply = "The lights have been turned up to maximum this morning."
     chat = Chatter(Persona(), Responder(Persona()), [ScriptedLLM([], chat_replies=[reply])])
     said = asyncio.run(chat.reply([], "why are the lights on", datetime(2026, 10, 31, 9), [], home_request=True))
-    assert said == "I didn't catch that. Which device or room do you mean?"
+    assert said == "I'm not sure. I can tell you what's on, open or locked, or what a sensor reads."
 
 
 def dead_light_house():
@@ -185,7 +185,7 @@ def test_made_up_rooms_are_not_spoken():
     chatter = Chatter(Persona(), Responder(Persona()), [ScriptedLLM([], chat_replies=[reply])])
     said = asyncio.run(chatter.reply([], "help with something", datetime(2026, 10, 31, 9), [],
                                    home_request=True))
-    assert "Room 1" not in said and "device or room" in said
+    assert "Room 1" not in said and "not sure" in said
 
 
 # ---- "change it back" ---------------------------------------------------------------------------------------

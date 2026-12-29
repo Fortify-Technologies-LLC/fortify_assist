@@ -452,6 +452,108 @@
    "Forgive me, I still don't follow. Please name the device or room once more.",
    "I'm afraid I'm still lost. Try again with the name of the device or room.",
    "I beg your pardon, that escaped me again. Please say the device or room by name."
+  ],
+  "list_added": [
+   "Very good. {item} is on {list}.",
+   "Noted on {list}: {item}.",
+   "I have added {item} to {list}.",
+   "Certainly. {item} has been added to {list}."
+  ],
+  "list_which": [
+   "Forgive me, that could be {names}. Kindly name the list in full with the item.",
+   "Pardon me, I see {names}. Which list, in full, with the item?",
+   "That might be {names}. Kindly say the full list name along with the item.",
+   "I'm afraid that could be {names}. The list's full name, if you would, with the item."
+  ],
+  "list_unknown": [
+   "I'm afraid I can't find a list called {name}. Your lists are {names}.",
+   "Regrettably there is no list called {name}. You have {names}.",
+   "I find no list called {name}, I'm afraid. Your lists are {names}.",
+   "Forgive me, there is no {name} list. The lists are {names}."
+  ],
+  "sports_next": [
+   "{game}.",
+   "If I may: {game}.",
+   "According to the schedule, {game}.",
+   "Very good. {game}."
+  ],
+  "sports_live": [
+   "At present, {score}.",
+   "The latest, if I may: {score}.",
+   "As things stand, {score}.",
+   "Right now, {score}."
+  ],
+  "sports_result": [
+   "{result}.",
+   "The final word: {result}.",
+   "If I may report: {result}.",
+   "I can tell you that {result}."
+  ],
+  "sports_no_game": [
+   "I see no upcoming game for {team}, I'm afraid.",
+   "There is no game on the books for {team} at present.",
+   "I find no scheduled game for {team}.",
+   "Nothing is scheduled for {team} just now, I'm afraid."
+  ],
+  "sports_not_live": [
+   "{team} are not playing at present.",
+   "{team} are not on just now.",
+   "There is no game underway for {team} at the moment.",
+   "{team} are resting at the moment."
+  ],
+  "sports_none_live": [
+   "None of your teams are playing at present.",
+   "No games are underway at the moment.",
+   "Your teams are all at rest just now.",
+   "There is nothing underway at the moment, I'm afraid."
+  ],
+  "sports_today": [
+   "On today's card: {games}.",
+   "Today, if I may: {games}.",
+   "For today: {games}.",
+   "Today's fixtures: {games}."
+  ],
+  "sports_not_today": [
+   "{team} do not play today.",
+   "There is no game for {team} today.",
+   "{team} are not playing today.",
+   "{team} have the day off."
+  ],
+  "sports_none_today": [
+   "None of your teams play today.",
+   "There are no games for your teams today.",
+   "Your teams have the day off, it seems.",
+   "Nothing on today, I'm afraid."
+  ],
+  "sports_none_scheduled": [
+   "I see no upcoming game for any of your teams.",
+   "Nothing is scheduled for your teams at present.",
+   "There are no games on the books just now.",
+   "I find no upcoming games, I'm afraid."
+  ],
+  "sports_no_result": [
+   "I don't yet have the last {team} score, I'm afraid.",
+   "The last {team} score has not reached me yet.",
+   "I have no final {team} score as yet.",
+   "Forgive me, I don't have the last {team} score yet."
+  ],
+  "sports_no_result_any": [
+   "I don't have a final score yet, I'm afraid.",
+   "No final score has reached me as yet.",
+   "I have no final score to report yet.",
+   "Forgive me, there is no final score to hand yet."
+  ],
+  "sports_unknown": [
+   "I don't follow {name}, I'm afraid. I follow {names}.",
+   "{name} are not among my teams. I follow {names}.",
+   "I keep no watch on {name}. My teams are {names}.",
+   "Forgive me, I follow only {names}, not {name}."
+  ],
+  "sports_off": [
+   "I follow no teams as yet. Add them with the Team Tracker integration and I shall keep watch.",
+   "No teams have been entrusted to me. The Team Tracker integration will remedy that.",
+   "I have no teams to follow. Add them through Team Tracker, if you would.",
+   "There are no teams for me to follow yet. Team Tracker can add them."
   ]
  },
  "chat_style": "A courteous, formal English butler: polite, composed, gently apologetic, never rude."
