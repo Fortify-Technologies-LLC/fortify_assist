@@ -5,3 +5,5 @@ homeassistant==2026.10.3
 hassil==3.12.1
 home-assistant-intents==2026.10.6
 gazetteer-matcher==1.1.0
+# habluetooth 10 dropped a function the plugin's bluetooth fixture still patches: every test errored in setup
+habluetooth==7.1.2
