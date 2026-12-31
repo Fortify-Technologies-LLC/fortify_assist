@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Sports: a Team Tracker sensor named by its ID ("chi_cubs") is no longer read out as that ID. The team's name
+  from Team Tracker is used instead ("the Cubs", "Chicago Fire FC" for a club).
+- Sports: "who do the Cubs play next" with no next game scheduled yet also gives the last result.
+- When an update is installed but Home Assistant hasn't restarted yet, a repair says "Fortify Assist X is
+  installed, restart to use it". The version running now is the language model sensor's `loaded_version`
+  attribute.
+
 ## 0.1.9
 
 - Sports from Team Tracker: "when do the Cubs play next", "what's the score", "who's winning", "did United win",

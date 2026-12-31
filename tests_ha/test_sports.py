@@ -92,3 +92,25 @@ async def test_a_live_game_and_a_question_before_music(hass):
     team(hass, "IN", days=0, team_score=2, opponent_score=4, quarter=6, clock="Bot 6th")
     await setup_entry(hass)
     assert await say(hass, "Who's winning?") == "Right now, the Cubs are losing 4 to 2 to the Marlins in the bottom of the 6th."
+
+
+async def test_a_sensor_named_by_its_id_is_called_by_the_teams_name(hass):
+    team(hass, "POST", days=0, team_score=4, opponent_score=2, team_winner=True, friendly_name="chi_cubs")
+    await setup_entry(hass)
+    assert (await say(hass, "Did the Cubs win?")).startswith("The Cubs beat the Marlins 4 to 2")
+    hass.states.async_set("sensor.chi_fire", "PRE", {
+        "friendly_name": "chi_fire", "sport": "soccer", "team_abbr": "CHI", "opponent_abbr": "LA", "kickoff_in": "",
+        "date": (dt_util.utcnow() + timedelta(days=3)).isoformat(), "team_name": "Chicago",
+        "team_long_name": "Chicago Fire FC", "opponent_name": "LA Galaxy", "opponent_long_name": "LA Galaxy"})
+    assert (await say(hass, "When do Chicago Fire play?")).startswith("Chicago Fire FC play LA Galaxy")
+
+
+async def test_a_final_remembered_under_an_id_is_said_with_the_teams_name(hass):
+    entry = await setup_entry(hass)
+    sports = entry.runtime_data.sports
+    team(hass, "POST", days=0, team_score=5, opponent_score=3, team_winner=True, friendly_name="chi_cubs")
+    from custom_components.fortify_assist.ha_sports import game_from
+    from dataclasses import replace
+    sports._finals["sensor.cubs"] = replace(game_from(hass.states.get("sensor.cubs")), name="chi_cubs")  # 0.1.9 kept IDs
+    team(hass, "PRE", days=2, friendly_name="chi_cubs")
+    assert (await say(hass, "Did the Cubs win?")).startswith("The Cubs beat the Marlins 5 to 3")

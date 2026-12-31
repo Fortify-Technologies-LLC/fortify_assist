@@ -292,5 +292,11 @@
         "openai": "OpenAI-compatible (llama.cpp, LM Studio, vLLM, OpenAI, ...)"
       }
     }
+  },
+  "issues": {
+    "restart_required": {
+      "title": "Fortify Assist {version} is installed, restart to use it",
+      "description": "Fortify Assist {version} has been installed, but Home Assistant is still running {loaded}. Restart Home Assistant to start using {version}."
+    }
   }
 }

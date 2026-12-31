@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from .core.responses import preload
 from .runtime import Runtime
+from .version import async_check, async_remember_loaded, watch
 
 PLATFORMS = [Platform.CONVERSATION, Platform.SENSOR]
 
@@ -15,6 +16,7 @@ type FortifyConfigEntry = ConfigEntry[Runtime]
 
 async def async_setup_entry(hass: HomeAssistant, entry: FortifyConfigEntry) -> bool:
     await hass.async_add_executor_job(preload)  # read personality files off the event loop
+    await async_remember_loaded(hass)  # the version running until the next restart
     entry.runtime_data = Runtime.create(hass, entry)
     await entry.runtime_data.load_recent()  # what was heard and decided before the restart, for diagnostics
     if entry.runtime_data.sports is not None:  # final scores remembered before the restart
@@ -22,6 +24,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: FortifyConfigEntry) -> b
         entry.runtime_data.sports.start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
+    await async_check(hass)  # an update installed before this entry was reloaded
+    entry.async_on_unload(watch(hass))
     return True
 
 

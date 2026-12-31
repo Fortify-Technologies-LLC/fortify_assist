@@ -136,6 +136,17 @@ def test_the_last_final_is_remembered_once_the_next_game_shows():
         "The Blackhawks beat the Avalanche 4 to 1 on Sunday."
 
 
+def test_with_no_next_game_yet_the_last_result_is_given_too():
+    done = with_(HAWKS, state="POST", start=at(-1, 14), team_score=4, opponent_score=2, team_winner=True)
+    assert reply("Who do the Blackhawks play next?", [done]) == (
+        "I don't see an upcoming game for the Blackhawks. The Blackhawks beat the Avalanche 4 to 2 yesterday.")
+    gone = with_(HAWKS, state="NOT_FOUND", start=None)  # Team Tracker has moved on: only the remembered final is left
+    final = with_(done, start=at(-2, 19))
+    assert reply("When do the Blackhawks play next?", [gone], {HAWKS.key: final}) == (
+        "I don't see an upcoming game for the Blackhawks. The Blackhawks beat the Avalanche 4 to 2 on Sunday.")
+    assert reply("When do the Blackhawks play next?", [gone]) == "I don't see an upcoming game for the Blackhawks."
+
+
 def test_without_a_remembered_final_it_says_so():
     assert reply("Did the Blackhawks win?") == "I don't have the last Blackhawks score yet."
     assert reply("Who won the game last night?") == "I don't have a final score yet."

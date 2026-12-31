@@ -355,8 +355,9 @@ def _one(kind: str, g: Game, last_final, now: datetime, say) -> str:
     final = g if g.state == AFTER else last_final(g.key)
     nxt = say("sports_next", game=upcoming(g, now)) if g.state == BEFORE and g.start else \
         say("sports_no_game", team=team(g))
-    if kind == "next":
-        return nxt
+    if kind == "next":  # nothing scheduled yet, often right after a game: say how the last one went too
+        scheduled = g.state == BEFORE and g.start
+        return nxt if scheduled or not final else f"{nxt} {say('sports_result', result=result(final, now))}"
     if kind == "result":
         return say("sports_result", result=result(final, now)) if final else say("sports_no_result", team=g.name)
     parts = [say("sports_not_live", team=team(g))]  # "score" or "winning" with nothing on now

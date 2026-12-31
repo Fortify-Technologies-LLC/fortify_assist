@@ -17,6 +17,7 @@ from . import FortifyConfigEntry
 from .const import SIGNAL_REQUEST
 from .core.types import Kind
 from .runtime import device_info
+from .version import loaded_version
 
 OUTCOMES = [kind.value for kind in Kind] + ["home_assistant", "error"]  # every decision a request can end in
 NO_MODEL = "none"
@@ -32,7 +33,7 @@ def model_name(name: str) -> str:
 
 async def async_setup_entry(hass: HomeAssistant, entry: FortifyConfigEntry,
                             async_add_entities: AddConfigEntryEntitiesCallback) -> None:
-    async_add_entities([LanguageModelSensor(entry), LastOutcomeSensor(entry), LastReplyTimeSensor(entry)])
+    async_add_entities([LanguageModelSensor(entry, loaded_version(hass)), LastOutcomeSensor(entry), LastReplyTimeSensor(entry)])
 
 
 class FortifySensor(SensorEntity):
@@ -50,7 +51,7 @@ class FortifySensor(SensorEntity):
 class LanguageModelSensor(FortifySensor):
     """The model asked first, and the one tried if it fails. Changing either reloads the integration."""
 
-    def __init__(self, entry: FortifyConfigEntry) -> None:
+    def __init__(self, entry: FortifyConfigEntry, loaded: str | None = None) -> None:
         super().__init__(entry, "language_model")
         tiers = [client.name.partition(":") for client in entry.runtime_data.pipeline.llm_tiers]  # "provider:model"
         self._attr_native_value = model_name(tiers[0][2]) if tiers else NO_MODEL
@@ -58,6 +59,7 @@ class LanguageModelSensor(FortifySensor):
             "provider": tiers[0][0] if tiers else None,
             "fallback_provider": tiers[1][0] if len(tiers) > 1 else None,
             "fallback_model": model_name(tiers[1][2]) if len(tiers) > 1 else None,
+            "loaded_version": loaded,  # the Fortify Assist version running until the next restart
         }
 
 

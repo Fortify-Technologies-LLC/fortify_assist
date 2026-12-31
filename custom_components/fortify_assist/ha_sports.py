@@ -7,6 +7,8 @@ restarts): "did they win?" can still be answered the next morning.
 from __future__ import annotations
 
 import logging
+import re
+from dataclasses import replace
 from typing import Any
 
 from homeassistant.const import EVENT_STATE_CHANGED
@@ -20,6 +22,7 @@ from .core.sports import AFTER, LIVE, Game
 _LOGGER = logging.getLogger(__name__)
 PLATFORM = "teamtracker"
 SIGNATURE = ("team_abbr", "opponent_abbr", "kickoff_in")  # attributes only a Team Tracker sensor has
+RAW_ID = re.compile(r"[a-z0-9_]+")  # a sensor named like "chi_cubs" was never given a real name
 
 
 def _int(value) -> int | None:
@@ -45,6 +48,22 @@ def is_team_tracker(state: State | None, platforms: dict[str, str] | None = None
     return all(k in state.attributes for k in SIGNATURE)
 
 
+def looks_like_id(name: str, state: State | None = None) -> bool:
+    """A name nobody chose: the sensor's ID as typed into Team Tracker, or Home Assistant's fallback from it."""
+    return bool(RAW_ID.fullmatch(name)) or (state is not None and name == state.object_id.replace("_", " "))
+
+
+def team_name(state: State) -> str:
+    """The sensor's own name, unless it is just an ID: then the team's name as Team Tracker gives it."""
+    name = str(state.name)
+    if not looks_like_id(name, state):
+        return name
+    a = state.attributes
+    short, full = _text(a.get("team_name")), _text(a.get("team_long_name"))
+    soccer = _text(a.get("sport")).lower() == "soccer"  # "Chicago Fire FC", not "Chicago"
+    return (full or short if soccer else short or full) or name
+
+
 def game_from(state: State, aliases: tuple[str, ...] = ()) -> Game:
     """One Team Tracker sensor as the core sees it. Scores only count once a game has started."""
     a = state.attributes
@@ -56,7 +75,7 @@ def game_from(state: State, aliases: tuple[str, ...] = ()) -> Game:
     when = dt_util.parse_datetime(_text(a.get("date"))) if a.get("date") else None
     home = {"home": True, "away": False}.get(_text(a.get("team_homeaway")).lower())
     return Game(
-        key=state.entity_id, name=str(state.name), sport=sport, state=status, opponent=opponent,
+        key=state.entity_id, name=team_name(state), sport=sport, state=status, opponent=opponent,
         start=dt_util.as_utc(when) if when else None, home=home,
         team_score=_int(a.get("team_score")) if started else None,
         opponent_score=_int(a.get("opponent_score")) if started else None,
@@ -135,7 +154,10 @@ class HaSports:
         return out
 
     def last_final(self, key: str) -> Game | None:
-        return self._finals.get(key)
+        final = self._finals.get(key)
+        if final is not None and looks_like_id(final.name) and (state := self.hass.states.get(key)) is not None:
+            final = replace(final, name=team_name(state))  # remembered before team names replaced raw IDs
+        return final
 
     def _remember(self, g: Game) -> None:
         """Keep a finished game's score: Team Tracker drops it as soon as the next game is scheduled."""
