@@ -10,5 +10,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Fortify-Technologies-LLC/fortify_assist/issues",
   "requirements": [],
-  "version": "0.1.9"
+  "version": "0.1.10"
 }

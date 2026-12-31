@@ -6,7 +6,7 @@ A high-accuracy conversation agent for Home Assistant, by Fortify Technologies.
 commands and questions about the home; an LLM (local first, optional cloud) rewrites requests
 the rules cannot parse and handles chat. The LLM never picks a device and never executes anything.
 
-Status: **early preview (0.1.9).** The Home Assistant integration works and is tested against
+Status: **early preview (0.1.10).** The Home Assistant integration works and is tested against
 Home Assistant 2026.10. It has not been used on many real installs yet; expect rough edges and
 please file issues.
 

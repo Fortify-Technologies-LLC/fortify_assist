@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10
 
 - Sports: a Team Tracker sensor named by its ID ("chi_cubs") is no longer read out as that ID. The team's name
   from Team Tracker is used instead ("the Cubs", "Chicago Fire FC" for a club).
