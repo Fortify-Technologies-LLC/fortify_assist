@@ -57,7 +57,8 @@ async def test_a_newer_version_on_disk_asks_for_a_restart(hass):
         assert await hass.config_entries.async_reload(entry.entry_id)  # a reload does not load the new files
         await hass.async_block_till_done()
         assert hass.states.get(MODEL).attributes["loaded_version"] == running and issue(hass) is not None
-    await later(hass)  # the files match what is running again
+    await version.async_check(hass)  # the files match what is running again (the timer path is tested above)
+    await hass.async_block_till_done()
     assert issue(hass) is None
 
 
