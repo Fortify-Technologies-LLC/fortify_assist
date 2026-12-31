@@ -151,6 +151,9 @@ _GERUND = re.compile(r"^(" + "|".join(_BASE) + r") (.+)$")
 _LEVEL = r"(?:to|at|up to|down to) (?P<n>\d+(?:\.\d+)?)(?: percent)?"
 _SET = r"(?:(?:set|turn|put|change|make|bring|crank|adjust) )?"
 _REWRITES: list = [  # say it the plain way first; the patterns below do the rest
+    # "start vacuuming the bar", "start cleaning": the robot, never a song called "vacuuming the bar"
+    (re.compile(r"^(?:start|begin|go) (?:vacuuming|hoovering|mopping|cleaning)(?: up)?(?: (?:in )?(?P<a>.+))?$"),
+     lambda m: f"vacuum {m['a']}" if m["a"] else "start vacuum"),
     (re.compile(r"^(?P<v>turn|switch|shut|power) (?P<t>.+) of$"), r"\g<v> \g<t> off"),  # "turn the lights of"
     # brightness said as a word: "set their brightness to 100", "the lamp brightness to 40", "brightness to 50"
     (re.compile(rf"^{_SET}their brightness(?: level)? {_LEVEL}$"), r"set them to \g<n> percent"),
@@ -165,8 +168,11 @@ _REWRITES: list = [  # say it the plain way first; the patterns below do the res
      lambda m: f"{'pause' if m['v'] == 'stop' else m['v']} {m['t']}"),
     (re.compile(r"^(?:(?:set|make|turn|put|change) )?(?:volume|sound)(?: level)? (?:to |at )?(?P<n>\d+(?:\.\d+)?)"
                 r"(?: percent)?$"), r"set volume on music to \g<n>"),  # "volume 40 percent", "set the volume to 30"
-    (re.compile(r"^(?:(?:turn|bring|put) )?(?P<d>up|down) (?:volume|sound) (?:on|of|for|in) (?P<t>.+)$"), r"turn \g<d> \g<t>"),
-    (re.compile(r"^(?:volume|sound) (?P<d>up|down) (?:on|of|for|in) (?P<t>.+)$"), r"turn \g<d> \g<t>"),
+    (re.compile(r"^(?:(?:turn|bring|put) )?(?P<d>up|down) (?:volume|sound) (?:on|of|for) (?P<t>.+)$"), r"turn \g<d> \g<t>"),
+    (re.compile(r"^(?:volume|sound) (?P<d>up|down) (?:on|of|for) (?P<t>.+)$"), r"turn \g<d> \g<t>"),
+    # "turn up the volume in the workshop": in a room it is that room's speaker, never "turn up the workshop" (lights)
+    (re.compile(r"^(?:(?:bring|put) )?(?P<d>up|down) (?:volume|sound) in (?P<t>.+)$"), r"turn \g<d> volume in \g<t>"),
+    (re.compile(r"^(?:volume|sound) (?P<d>up|down) in (?P<t>.+)$"), r"turn \g<d> volume in \g<t>"),
     (re.compile(r"^(?:(?:turn|bring|put) )?(?P<t>(?!turn\b|bring\b|put\b).+?) (?:volume|sound) (?P<d>up|down)$"),
      r"turn \g<d> \g<t>"),  # "tv volume up", "turn the tv volume up"
     (re.compile(r"^(?:turn|bring|put) (?P<d>up|down) (?P<t>.+?) (?:volume|sound)$"), r"turn \g<d> \g<t>"),

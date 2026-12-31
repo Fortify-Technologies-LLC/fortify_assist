@@ -26,8 +26,12 @@ GENRES = {
 RESUME = {"", "music", "some music", "the music", "it", "again", "something", "some", "songs", "audio", "playback",
           "my music", "tunes", "some tunes", "something on", "a song", "some songs"}
 _PLAY = re.compile(
-    r"^(?:play|put on|queue up|queue|start|listen to|i want to hear|i want to listen to|let s listen to|let s hear|"
+    r"^(?:play|put on|queue up|queue|listen to|i want to hear|i want to listen to|let s listen to|let s hear|"
     r"i would like to hear|i would like to listen to)\s+(?P<rest>.*)$")
+# "start" is music only when music follows: "start the vacuum", "start Robo" and "start the dishwasher" are not
+_START = re.compile(r"^(?:start|begin)\s+(?P<rest>.+)$")
+_MUSICAL = re.compile(r"\b(?:music|songs?|tunes|tracks?|playlist|radio|station|podcasts?|album|audio ?books?|"
+                      r"soundtracks?|mix)\b")
 _READ = re.compile(r"^(?:read me|read|narrate)\s+(?P<rest>.+)$")
 _BARE = {"music", "some music", "music please", "tunes", "some tunes", "a song", "songs"}  # said with no verb at all
 _HERE = re.compile(r"\s+(?:(?:right|down|up|out|over|back)\s+)?(?:in\s+)?here$|\s+in (?:this|the) room$")
@@ -96,7 +100,18 @@ def verb_split(text: str) -> tuple[str, str | None] | None:
         return m.group("rest").strip(), "audiobook"
     if (m := _PLAY.match(t)):
         return m.group("rest").strip(), None
+    if (m := _START.match(t)) and _musical(m.group("rest")):
+        return m.group("rest").strip(), None
     return None
+
+
+def _musical(rest: str) -> bool:
+    """Does what follows "start" name music: a kind of audio, a playlist, a station or a genre?"""
+    core, _some = _strip_lead(rest.strip())
+    words = core.split()
+    genre = any(" ".join(words[:n]) in GENRES and (len(words) == n or words[n] in ("in", "on", "for"))
+                for n in (1, 2))  # "start some jazz in the bar", never "start the house lights"
+    return bool(_MUSICAL.search(core)) or genre
 
 
 def interpret(rest: str, media_hint: str | None = None) -> MusicRequest | None:

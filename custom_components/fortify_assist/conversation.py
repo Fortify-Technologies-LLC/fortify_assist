@@ -90,7 +90,10 @@ class FortifyConversationEntity(conversation.ConversationEntity, conversation.Ab
         rt = self.runtime
         if outcome.kind is Kind.ACTION:
             names = {e.id: label(e, rt.pipeline.house) for e in rt.pipeline.house.entities.values()}
-            result = await execute(outcome, HaBackend(self.hass, user_input.context), names, responder=rt.responder)
+            backend = HaBackend(self.hass, user_input.context)
+            result = await execute(outcome, backend, names, responder=rt.responder)
+            if len(outcome.actions) == 1 and result.ok and (said := backend.replies.get(outcome.actions[0].entity_id)):
+                return said  # "security check": what the script found, not just "starting Security Check"
             return result.message
         if outcome.kind is Kind.CHAT and (outcome.handoff or not outcome.message):
             return None

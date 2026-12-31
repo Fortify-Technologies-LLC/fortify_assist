@@ -5,6 +5,15 @@
 - Sports: a Team Tracker sensor named by its ID ("chi_cubs") is no longer read out as that ID. The team's name
   from Team Tracker is used instead ("the Cubs", "Chicago Fire FC" for a club).
 - Sports: "who do the Cubs play next" with no next game scheduled yet also gives the last result.
+- "Turn up the volume in the workshop" turns up the workshop's speaker. Before, it brightened the workshop's lights.
+- "Start the vacuum", "send the robot vacuum home", "pause the robot" and "start cleaning" work when no vacuum is
+  called "vacuum": the only robot, or the one that works, or the one on the floor of the room asking; with
+  several it asks which. "Start vacuuming the kitchen" sends a robot to the kitchen.
+- "Start" is a music request only when music follows ("start some jazz", "start the radio"), so "start the
+  vacuum" and "start the dishwasher" are no longer music searches.
+- A script that hands back a report (for example a security check returning its `speech` or `text`) has that
+  report said, instead of only "Starting Security Check". A script still running after six seconds keeps going and
+  gets the usual reply.
 - When an update is installed but Home Assistant hasn't restarted yet, a repair says "Fortify Assist X is
   installed, restart to use it". The version running now is the language model sensor's `loaded_version`
   attribute.

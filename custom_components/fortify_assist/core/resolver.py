@@ -53,6 +53,9 @@ ACTIVE_WORDS = {"music", "song", "songs", "track", "tracks", "audio", "audiobook
                 "tunes", "the music"}  # "pause the music": whatever is playing
 TRANSPORT = ("pause", "play", "stop", "next_track", "previous_track", "mute", "unmute")
 CLIMATE_WORDS = {"heat", "heating", "temperature", "thermostat", "ac", "air conditioning", "air conditioner"}
+VACUUM_WORDS = {"vacuum", "robot vacuum", "robot", "roomba", "vacuum cleaner", "robot cleaner", "robovac", "hoover",
+                "robot vacuum cleaner", "vac", "the vacuum", "the robot vacuum", "the robot"}
+LEADING_ARTICLE = re.compile(r"^(?:the|my|our)\s+(?=\S)")
 STATE_DOMAINS = {
     "on": ONOFF - {"remote"} | {"binary_sensor"},
     "off": ONOFF - {"remote"} | {"binary_sensor"},
@@ -608,6 +611,8 @@ class Resolver:
               context_area: str | None) -> tuple[list[Match], bool]:
         """Returns (decisive matches, is_confident). Several matches means 'ask'."""
         matches = self.index.find(name, domains, areas)
+        if not matches and name in VACUUM_WORDS and (not domains or "vacuum" in domains):
+            matches = self._vacuums(areas, context_area)  # "start the vacuum" when none is called "vacuum"
         if not matches and "television" in name.split():  # no device is called that: it is a TV by another word
             matches = self.index.find(" ".join("tv" if w == "television" else w for w in name.split()), domains, areas)
         if not matches:
@@ -637,6 +642,15 @@ class Resolver:
                 return tied, True
         return [m for m in matches if m.score >= top - 0.1][:4], False
 
+    def _vacuums(self, areas: set[str] | None, context_area: str | None) -> list[Match]:
+        """Every robot vacuum, as 'the vacuum'. Asked from a room, the ones on its floor: a robot cannot climb stairs."""
+        bots = [e for e in self.house.exposed() if e.domain == "vacuum" and (areas is None or e.area in areas)]
+        floor = self.house.areas.get(context_area, (None, None))[1] if context_area else None
+        if floor and areas is None:
+            same = [e for e in bots if e.area and self.house.areas.get(e.area, (None, None))[1] == floor]
+            bots = same or bots
+        return [Match(e, 0.9) for e in sorted(bots, key=lambda e: e.id)]
+
     def _ask(self, intent: Intent, matches: list[Match]) -> Resolution:
         ents = [m.entity for m in matches]
         names = [label(e, self.house) for e in ents]
@@ -654,6 +668,8 @@ class Resolver:
         if intent.domain_hint:
             domains &= {intent.domain_hint}
         name, areas = self._split_area(intent.target, context_area)
+        if areas is not None:  # "the volume in the workshop": once the room comes off, so does its article
+            name = LEADING_ARTICLE.sub("", name)
         if intent.verb == "adjust" and (defaults := self._default_targets(intent, name, areas, context_area)):
             return defaults
         if intent.verb == "lock" and name in ALL_LOCKS:  # "lock up": every lock, which is always the safe direction
